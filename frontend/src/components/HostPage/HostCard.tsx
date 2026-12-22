@@ -1,4 +1,4 @@
-import { apiDelHost, apiEditHost, apiWOL } from "../../functions/api";
+import { apiDelHost, apiEditHost } from "../../functions/api";
 
 import { debounce } from "@solid-primitives/scheduled"; 
 
@@ -31,10 +31,6 @@ function HostCard(_props: any) {
     window.location.href = '/';
   };
 
-  const handleWOL = async () => {
-    
-    await apiWOL(_props.host.Mac);
-  };
 
   return (
     <div class="card border-primary">
@@ -99,8 +95,6 @@ function HostCard(_props: any) {
                   ? <i class="bi bi-check-circle-fill" style="color:var(--bs-success);"></i>
                   : <i class="bi bi-circle-fill" style="color:var(--bs-gray-500);"></i>
                 }
-                &nbsp;&nbsp;&nbsp;
-                <button type="button" onClick={handleWOL} class="btn btn-outline-success">Wake-on-LAN</button>
             </td>
           </tr>
           </tbody>

@@ -1,86 +1,32 @@
 package gdb
 
 import (
-	"log"
-	"log/slog"
+	"fmt"
 	"os"
-	"time"
+	"path/filepath"
 
-	sqlite "github.com/aceberg/gorm-sqlite"
-
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
-	"gorm.io/gorm/schema"
-
-	"github.com/aceberg/WatchYourLAN/internal/check"
-	"github.com/aceberg/WatchYourLAN/internal/conf"
 	"github.com/aceberg/WatchYourLAN/internal/models"
+	sqlite "github.com/aceberg/gorm-sqlite"
+	"gorm.io/gorm"
 )
 
-var db *gorm.DB
-var gormConf *gorm.Config
-
-// Start working with DB
-func Start() {
-	var tab *gorm.DB
-	var err error
-
-	newLogger := logger.New(
-		log.New(os.Stdout, "\r\n", log.LstdFlags),
-		logger.Config{
-			SlowThreshold:             5 * time.Second,
-			LogLevel:                  logger.Warn,
-			IgnoreRecordNotFoundError: true,
-			Colorful:                  true,
-		},
-	)
-	gormConf = &gorm.Config{
-		Logger: newLogger,
-		NamingStrategy: schema.NamingStrategy{
-			NoLowerCase: true,
-			// So upper case Columns could work in both PostgreSQL and SQLite
-		},
+func Open(dir string) (*gorm.DB, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
 	}
-
-	Connect()
-
-	// Migrate the schema
-	tab = db.Table("now")
-	err = tab.AutoMigrate(&models.Host{})
-	check.IfError(err)
-
-	tab = db.Table("history")
-	err = tab.AutoMigrate(&models.Host{})
-	check.IfError(err)
-}
-
-// Connect - choose DB and connect
-func Connect() {
-	var err error
-	var pgFail bool
-
-	if conf.AppConfig.UseDB == "postgres" {
-		db, err = gorm.Open(postgres.Open(conf.AppConfig.PGConnect), gormConf)
-
-		if err != nil {
-			pgFail = true
-
-			slog.Error("PostgreSQL connection error:", "err", err)
-			slog.Warn("Falling back to SQLite")
-		} else {
-			slog.Info("Connected to DB: PostgreSQL")
+	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "scan.db")))
+	if err != nil {
+		return nil, err
+	}
+	sql, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sql.SetMaxOpenConns(1)
+	for _, table := range []string{"now", "history"} {
+		if err := db.Table(table).AutoMigrate(&models.Host{}); err != nil {
+			return nil, fmt.Errorf("migrate %s: %w", table, err)
 		}
 	}
-
-	if pgFail || conf.AppConfig.UseDB != "postgres" {
-
-		db, err = gorm.Open(sqlite.Open(conf.AppConfig.DBPath), gormConf)
-
-		if !check.IfError(err) {
-			slog.Info("Connected to DB: SQLite")
-			db.Exec("PRAGMA journal_mode = wal;")
-			db.Exec("PRAGMA busy_timeout = 5000;")
-		}
-	}
+	return db, db.Exec("CREATE INDEX IF NOT EXISTS history_mac_date ON history(MAC, DATE)").Error
 }

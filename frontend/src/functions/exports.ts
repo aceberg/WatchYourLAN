@@ -14,32 +14,6 @@ export interface Host {
 	Now:   number;
 };
 
-export interface Conf {
-	Host:	   string;
-	Port:	   string;
-	Theme:	   string;
-	Color:     string;
-	DirPath:   string;
-	Timeout:   number;
-	NodePath:  string;
-	LogLevel:  string;
-	Ifaces:	   string;
-	ArpArgs:   string;
-	ArpStrs:   string[];
-	TrimHist:  number;
-	ShoutURL:  string;
-	UseDB:     string;
-	PGConnect: string;
-	// InfluxDB
-	InfluxEnable:  boolean;
-	InfluxAddr:    string;
-	InfluxToken:   string;
-	InfluxOrg:     string;
-	InfluxBucket:  string;
-	InfluxSkipTLS: boolean;
-	// Prometheus
-	PrometheusEnable: boolean;
-};
 
 export const emptyHost:Host = {
 	ID:    0,
@@ -54,42 +28,15 @@ export const emptyHost:Host = {
 	Now:   0,
 };
 
-export const emptyConf:Conf = {
-	Host:	 "",
-	Port:	 "",
-	Theme:	 "",
-	Color:   "",
-	DirPath: "",
-	Timeout: 120,
-	NodePath: "",
-	LogLevel: "",
-	Ifaces:	 "",
-	ArpArgs: "",
-	ArpStrs: [],
-	TrimHist: 48,
-	ShoutURL: "",
-	UseDB: "",
-	PGConnect: "",
-	InfluxEnable:  false,
-	InfluxAddr:    "",
-	InfluxToken:   "",
-	InfluxOrg:     "",
-	InfluxBucket:  "",
-	InfluxSkipTLS: false,
-	PrometheusEnable: false,
-};
 
 export const [allHosts, setAllHosts] = createStore<Host[]>([]);
 export const [bkpHosts, setBkpHosts] = createSignal<Host[]>([]);
 
 export const [ifaces, setIfaces] = createSignal<string[]>([]);
 
-export const [appConfig, setAppConfig] = createSignal<Conf>(emptyConf);
 
 export const [editNames, setEditNames] = createSignal(false);
 
 export const [show, setShow] = createSignal<number>(200);
-
-export const [histUpdOnFilter, setHistUpdOnFilter] = createSignal(false);
 
 export const [selectedIDs, setSelectedIDs] = createSignal<number[]>([]);
