@@ -23,7 +23,7 @@ to keep the smallest set of moving parts that answers the question above.
 | Keep `arp-scan` and run it with fixed arguments | It already handles discovery and vendor lookup. We don't need a second ARP implementation or a browser that can change scanner arguments. |
 | Add directed mDNS in Go | Many home devices advertise a name but have no reverse DNS record. No Avahi daemon, multicast listener or router credentials required. |
 | Keep SQLite and Prometheus; remove PostgreSQL and InfluxDB | One writer and one volume suffice. Prometheus scrapes current state; SQLite holds the history. |
-| Keep the Solid UI; embed the compiled assets, Bootstrap and icons | The browser doesn't need a CDN. Node is a build tool, not a runtime service. Generated bundles no longer live in Git. |
+| Render pages with Go’s `html/template` and embed our own CSS and JavaScript | The UI no longer needs Node, npm, TypeScript, Vite, SolidJS, Bootstrap or a CDN. There's no separate frontend build or package install step. |
 | Replace Gin, Swagger and Viper with Go's HTTP server and environment settings | Device labels belong in the UI. Server settings and credentials belong to the deployment. There is no configuration API to leak them. |
 | Replace Shoutrrr with SMTP over verified TLS | One delivery path covers our email use case. Other notification transports are intentionally unsupported. |
 | Drop Wake-on-LAN and port checks | Recording a device doesn't require waking it or probing its services. |
@@ -33,7 +33,7 @@ to keep the smallest set of moving parts that answers the question above.
 
 - The final image starts from `scratch`. There's no shell or package manager.
   It runs as UID/GID 10001 with a read-only root filesystem and one writable
-  data mount. The amd64 image measured about **20.5 MiB** locally, uncompressed.
+  data mount.
 - The scanner needs `NET_RAW`, **not** `NET_ADMIN`. It can send and receive raw
   packets but doesn't need to change host routes or firewall rules. This is
   still sensitive access: the web server and scanner share that capability.
@@ -123,15 +123,27 @@ so renamed and removed devices don't leave stale label sets in the exporter.
 
 ## Development
 
-Use Node 24 and Go 1.27.5. From the repo root:
+Use Go 1.27.5. From the repo root:
 
 ```sh
-(cd frontend && npm ci --ignore-scripts && npm audit && npm run build)
-cp -R frontend/dist/. backend/internal/web/public/
-(cd backend && CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go vet ./...)
+cd backend
+export CGO_ENABLED=0
+go test ./...
+go vet ./...
+go build -o /tmp/WatchYourLAN ./cmd/WatchYourLAN
 ```
 
-The [Dockerfile](Dockerfile) runs the frontend build, Go tests and vet. It
+The [web package](backend/internal/web) renders inventory and history from
+SQLite. The browser can display both without JavaScript. A local script handles
+filters, sorting, edits, deletion and automatic refresh. The content security
+policy disallows inline scripts and styles. Rebuild the Go binary after editing
+the template, CSS or JavaScript.
+
+Removing the frontend toolchain eliminates a build-time dependency tree, not a
+runtime service: the old image already shipped without Node. The build still
+depends on Go modules, Alpine packages and the IEEE registry.
+
+The [Dockerfile](Dockerfile) runs Go tests and vet. It
 copies only the server, `arp-scan`, musl, libpcap, vendor files and TLS roots
 into the runtime image. Go embeds timezone data. The build refreshes IEEE
 MA-L vendor names and retains the scanner's more specific MA-M and MA-S

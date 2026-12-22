@@ -2,10 +2,4 @@
 !Dockerfile
 !backend/
 !backend/**
-!frontend/
-!frontend/**
-frontend/dist
-frontend/node_modules
-backend/internal/web/public/assets
-backend/internal/web/public/index.html
 backend/scan.db*

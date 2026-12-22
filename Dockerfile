@@ -1,18 +1,9 @@
-# syntax=docker/dockerfile:1
-FROM docker.io/library/node@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0 AS ui
-WORKDIR /ui
-COPY frontend/package*.json ./
-RUN npm ci --ignore-scripts --no-audit --no-fund
-COPY frontend/ ./
-RUN npm run build
-
 FROM docker.io/library/golang@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download && go mod verify
 COPY backend/ ./
-COPY --from=ui /ui/dist/ internal/web/public/
 RUN go test ./... && go vet ./... && go build -trimpath -ldflags="-s -w" -o /WatchYourLAN ./cmd/WatchYourLAN
 
 FROM docker.io/library/alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS scanner

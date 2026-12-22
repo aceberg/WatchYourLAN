@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: #10161e;
+  color: #e6edf5;
+  --line: #334253;
+  --accent: #8dd8fa;
+}
+body { margin: 0; }
+header, .scroll { background: #17212e; border-bottom: 1px solid var(--line); }
+nav, main { width: min(96%, 90rem); margin: auto; }
+nav, .tools, form { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+nav { padding: 1rem 0; gap: 1.5rem; }
+nav strong { margin-right: auto; }
+a, summary, th button { color: var(--accent); cursor: pointer; }
+a { text-decoration: none; }
+a:hover, [aria-current] { text-decoration: underline; text-underline-offset: .3em; }
+h1, h2 { font-size: 1.4rem; margin: 1.6rem 0 .6rem; }
+main { padding-bottom: 3rem; }
+.tools { margin: .8rem 0; }
+button, input, select {
+  font: inherit;
+  color: inherit;
+  padding: .4rem .65rem;
+  border: 1px solid #52667e;
+  border-radius: .35rem;
+  background: #182434;
+}
+input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+input[type=search] { max-width: 100%; }
+button, input[type=checkbox] { cursor: pointer; }
+button:hover:not(:disabled) { background: #254361; }
+button:disabled { opacity: .55; cursor: default; }
+.danger, #error { color: #ffaaa6; }
+.danger { margin-left: auto; }
+.scroll { overflow: auto; border: 1px solid var(--line); border-radius: .5rem; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; white-space: nowrap; }
+th, td { padding: .7rem; text-align: left; border-bottom: 1px solid var(--line); }
+th { background: #1e3044; }
+th button { background: none; border: 0; padding: 0; font-weight: 600; }
+[aria-sort=ascending] button::after { content: " ↑"; }
+[aria-sort=descending] button::after { content: " ↓"; }
+tbody tr:hover { background: #203042; }
+.vendor, td:first-child a, td:nth-child(2) a { max-width: 18rem; overflow-wrap: anywhere; white-space: normal; }
+summary { font-size: .8rem; margin-top: .2rem; }
+.online { color: #73dfbb; }
+output, p, td { color: #c1cdda; }
+.samples { display: flex; gap: 1px; }
+.sample { width: 4px; height: 1.3rem; background: #51647b; }
+.s1 { background: #73dfbb; }
+.sample:hover { outline: 1px solid white; }
