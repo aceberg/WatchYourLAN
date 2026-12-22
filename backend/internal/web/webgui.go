@@ -2,33 +2,19 @@ package web
 
 import (
 	"crypto/subtle"
-	"embed"
 	"encoding/json"
-	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/aceberg/WatchYourLAN/internal/models"
 	"github.com/aceberg/WatchYourLAN/internal/prometheus"
 	"gorm.io/gorm"
 )
 
-//go:embed public/favicon.png public/index.html public/assets
-var assets embed.FS
-
 func Handler(db *gorm.DB, password string) http.Handler {
 	mux := http.NewServeMux()
-	root, _ := fs.Sub(assets, "public")
-	files := http.FileServerFS(root)
-	mux.Handle("GET /assets/", files)
-	mux.Handle("GET /favicon.png", files)
-	for _, path := range []string{"/{$}", "/history", "/history/{$}", "/host/{id}"} {
-		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			http.ServeFileFS(w, r, root, "index.html")
-		})
-	}
+	pages(mux, db)
 	mux.Handle("GET /metrics", prometheus.Handler(db))
 	mux.HandleFunc("GET /api/all", func(w http.ResponseWriter, r *http.Request) {
 		var hosts []models.Host
@@ -40,16 +26,10 @@ func Handler(db *gorm.DB, password string) http.Handler {
 	})
 	for _, path := range []string{"/api/history/{mac}", "/api/history/{mac}/{date}"} {
 		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
-			q := db.Table("history").Where("MAC = ?", r.PathValue("mac")).Order("DATE DESC")
-			if date := r.PathValue("date"); date != "" {
-				day, err := time.Parse(time.DateOnly, date)
-				if err != nil {
-					http.Error(w, "invalid date", 400)
-					return
-				}
-				q = q.Where("DATE >= ? AND DATE < ?", date, day.AddDate(0, 0, 1).Format(time.DateOnly))
-			} else {
-				q = q.Limit(210)
+			q := history(db, r.PathValue("mac"), r.PathValue("date"), 210)
+			if q == nil {
+				http.Error(w, "invalid date", 400)
+				return
 			}
 			var rows []models.Host
 			reply(w, &rows, q.Find(&rows))
@@ -88,7 +68,7 @@ func Handler(db *gorm.DB, password string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		user, pass, ok := r.BasicAuth()
 		if !ok || user != "admin" || password == "" || subtle.ConstantTimeCompare([]byte(password), []byte(pass)) != 1 {
 			w.Header().Set("WWW-Authenticate", `Basic realm="WatchYourLAN"`)

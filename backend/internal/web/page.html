@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · WatchYourLAN</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header><nav>
+  <strong>WatchYourLAN</strong>
+  <a href="/" {{if eq .Title "Inventory"}}aria-current="page"{{end}}>Inventory</a>
+  <a href="/history" {{if .Limit}}aria-current="page"{{end}}>History</a>
+</nav></header>
+<main>
+  <h1>{{.Title}}</h1>
+  <p role="alert" id="error"></p>
+  {{if not .Detail}}
+  <div class="tools" id="filters">
+    <input type="search" id="search" aria-label="Search devices" placeholder="Search devices">
+    <select id="iface" aria-label="Interface"><option value="">All interfaces</option></select>
+    <select id="known" aria-label="Known status"><option value="">All devices</option><option value="1">Known</option><option value="0">Unknown</option></select>
+    <select id="online" aria-label="Presence"><option value="">Any status</option><option value="1">Online</option><option value="0">Offline</option></select>
+    <button id="reset">Reset</button>
+    <output id="count">{{len .Devices}} devices</output>
+    {{if .Limit}}
+    <form><label>Samples <input name="samples" type="number" min="1" max="210" value="{{.Limit}}"></label> <button>Show</button></form>
+    {{else}}
+    <button id="remove" class="danger" disabled>Delete selected</button>
+    {{end}}
+  </div>
+  {{end}}
+  {{if .Limit}}<p>Newest samples first. Green means online, grey means offline. Hover over a sample for details.</p>{{end}}
+  {{if .Devices}}
+  <div class="scroll">
+    <table id="devices">
+      <thead><tr>
+        {{if and (not .Detail) (not .Limit)}}<th scope="col">Select</th>{{end}}
+        <th><button data-sort="name">Device</button></th>
+        <th><button data-sort="ip">IP</button></th>
+        {{if .Limit}}<th>Presence</th>{{else}}
+        <th><button data-sort="mac">MAC</button></th>
+        <th><button data-sort="iface">Interface</button></th>
+        <th><button data-sort="vendor">Vendor</button></th>
+        <th><button data-sort="seen">Last seen</button></th>
+        <th><button data-sort="known">Known</button></th>
+        <th><button data-sort="online">Status</button></th>
+        {{end}}
+      </tr></thead>
+      <tbody>
+      {{range .Devices}}
+        <tr data-id="{{.ID}}" data-name="{{.Name}}" data-ip="{{.IP}}" data-mac="{{.Mac}}" data-iface="{{.Iface}}"
+            data-vendor="{{.Hw}}" data-seen="{{.Date}}" data-known="{{.Known}}" data-online="{{.Now}}">
+          {{if and (not $.Detail) (not $.Limit)}}<td><input type="checkbox" class="select" aria-label="Select {{.Mac}}"></td>{{end}}
+          <td><a href="/host/{{.ID}}">{{or .Name .Mac}}</a>
+            {{if not $.Limit}}
+            <details><summary>Rename</summary>
+              <form class="rename"><input name="name" aria-label="Device name" maxlength="255" value="{{.Name}}"> <button>Save</button></form>
+            </details>
+            {{end}}
+          </td>
+          <td><a href="http://{{.IP}}" target="_blank" rel="noreferrer">{{.IP}}</a></td>
+          {{if $.Limit}}
+          <td><div class="samples">{{range .Samples}}<span class="sample s{{.Now}}" title="{{.Date}} · {{.Iface}} · {{.IP}} · {{if .Now}}Online{{else}}Offline{{end}}"></span>{{else}}No samples{{end}}</div></td>
+          {{else}}
+          <td>{{.Mac}}</td><td>{{.Iface}}</td><td class="vendor">{{.Hw}}</td><td>{{.Date}}</td>
+          <td><input type="checkbox" class="known" aria-label="Known {{.Mac}}" {{if .Known}}checked{{end}}></td>
+          <td>{{if .Now}}<strong class="online">Online</strong>{{else}}Offline{{end}}</td>
+          {{end}}
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}<p>No devices recorded yet. Waiting for a successful scan.</p>{{end}}
+  {{if .Detail}}
+    {{range .Devices}}
+    <div class="tools"><span>DNS name: {{or .DNS "Not resolved"}}</span>
+      <button class="danger" id="remove">Delete device</button></div>
+    <h2>Presence history</h2>
+    <form><label>Date <input type="date" name="date" required value="{{$.Day}}"></label> <button>Show</button></form>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Status</th><th>IP</th><th>Interface</th><th>Name</th><th>Known</th></tr></thead>
+      <tbody>{{range .Samples}}
+        <tr><td>{{.Date}}</td><td>{{if .Now}}<strong class="online">Online</strong>{{else}}Offline{{end}}</td>
+          <td>{{.IP}}</td><td>{{.Iface}}</td><td>{{.Name}}</td><td>{{if .Known}}Yes{{else}}No{{end}}</td></tr>
+      {{else}}<tr><td colspan="6">No samples for this day.</td></tr>{{end}}</tbody>
+    </table></div>
+    {{end}}
+  {{end}}
+  <noscript>Enable JavaScript for filtering, edits and automatic refresh.</noscript>
+</main>
+</body>
+</html>
