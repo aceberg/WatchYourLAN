@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -18,6 +19,8 @@ func Scan(interfaces []string) (map[string]models.Host, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 		cmd := exec.CommandContext(ctx, "arp-scan", "-glNx", "-I", iface)
 		cmd.Env = []string{"LC_ALL=C"}
+		// stdout is the inventory data; stderr is for container logs.
+		cmd.Stderr = os.Stderr
 		out, err := cmd.Output()
 		cancel()
 		if err != nil {
