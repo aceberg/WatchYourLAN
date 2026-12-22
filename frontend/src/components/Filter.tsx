@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js";
-import { Host, ifaces, setHistUpdOnFilter } from "../functions/exports";
+import { Host, ifaces } from "../functions/exports";
 import { filterFunc } from "../functions/filter";
 
 
@@ -14,14 +14,12 @@ function Filter() {
   const handleFilter = (field: keyof Host, event: FilterEvent) => {
     const value = event.target ? event.target.value : 0;
     filterFunc(field, value);
-    setHistUpdOnFilter(true);
   };
 
   const handleReset = () => {
     filterFunc("ID", 0);
     setSelectValue("something");
     setSelectValue("");
-    setHistUpdOnFilter(true);
   };
 
   return (

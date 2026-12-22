@@ -1,27 +1,15 @@
-import { createEffect, For, Show } from "solid-js"
+import { For } from "solid-js"
 import Filter from "../components/Filter"
-import { allHosts, histUpdOnFilter, Host, setHistUpdOnFilter, setShow, show } from "../functions/exports"
+import { allHosts, setShow, show } from "../functions/exports"
 import MacHistory from "../components/MacHistory"
 import HistShow from "../components/HistShow"
 
 function History() {
 
-  let hosts: Host[] = [];
-  hosts.push(...allHosts);
-
   const showStr = localStorage.getItem("histShow") as string;
   setShow(+showStr);
   (show() === 0 || isNaN(show())) ? setShow(200) : '';
   
-  createEffect(() => {
-    if (histUpdOnFilter()) {
-      hosts = [];
-      hosts.push(...allHosts);
-      console.log("Upd on Filter");
-      setHistUpdOnFilter(false);
-    }
-  });
-
   return (
     <div class="card border-primary">
       <div class="card-header d-flex justify-content-between">
@@ -31,10 +19,7 @@ function History() {
       <div class="card-body">
         <table class="table table-striped table-hover">
           <tbody>
-          <Show
-            when={!histUpdOnFilter()}
-          >
-            <For each={hosts}>{(host, index) =>
+            <For each={allHosts}>{(host, index) =>
             <tr>
               <td class="opacity-50" style="width: 2em;">{index()+1}.</td>
               <td>
@@ -46,7 +31,6 @@ function History() {
               </td>
             </tr>
             }</For>
-          </Show>
           </tbody> 
         </table>
       </div>

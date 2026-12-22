@@ -1,21 +1,11 @@
-// @title WatchYourLAN API
-// @version 0.1
-// @description Lightweight network IP scanner written in Go
-// @contact.url   https://github.com/aceberg/WatchYourLAN
-// @license.name  MIT
-// @license.url   https://opensource.org/licenses/MIT
-// @BasePath /api/
-
 package main
 
 import (
 	"flag"
-	// "net/http"
-
-	// _ "net/http/pprof"
-
-	// Import Swagger docs
-	_ "github.com/aceberg/WatchYourLAN/docs"
+	"log"
+	"net/http"
+	"time"
+	_ "time/tzdata"
 
 	"github.com/aceberg/WatchYourLAN/internal/conf"
 	"github.com/aceberg/WatchYourLAN/internal/gdb"
@@ -23,30 +13,18 @@ import (
 	"github.com/aceberg/WatchYourLAN/internal/web"
 )
 
-const dirPath = "/data/WatchYourLAN"
-const nodePath = ""
-
 func main() {
-	dirPtr := flag.String("d", dirPath, "Path to config dir")
-	nodePtr := flag.String("n", nodePath, "Path to node modules")
+	dir := flag.String("d", "/data/WatchYourLAN", "SQLite directory")
 	flag.Parse()
-
-	// pprof - memory leak detect
-	// go tool pprof -alloc_space http://localhost:8085/debug/pprof/heap
-	// (pprof) web
-	// (pprof) list db.Select
-	//
-	// go func() {
-	// 	http.ListenAndServe("localhost:8085", nil)
-	// }()
-
-	// Make AppConfig
-	conf.Start(*dirPtr, *nodePtr)
-
-	gdb.Start()
-
-	routines.ScanRestart()
-	routines.HistoryTrim()
-
-	web.Gui()
+	c, err := conf.Read()
+	if err != nil {
+		log.Fatal(err)
+	}
+	db, err := gdb.Open(*dir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	server := http.Server{Addr: c.Address, Handler: web.Handler(db, c.Password), ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	go routines.Run(db, c)
+	log.Fatal(server.ListenAndServe())
 }

@@ -1,5 +1,7 @@
 import { lazy, onMount } from 'solid-js';
 import { Router, Route } from "@solidjs/router";
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap-icons/font/bootstrap-icons.css';
 import './App.css';
 import { runAtStart } from './functions/atstart';
 
@@ -12,7 +14,6 @@ function App() {
     runAtStart();
   });
 
-  const Config = lazy(() => import("./pages/Config"));
   const History = lazy(() => import("./pages/History"));
   const HostPage = lazy(() => import("./pages/HostPage"));
 
@@ -24,7 +25,6 @@ function App() {
         <div class="col-md mt-4 mb-4">
           <Router>
             <Route path="/" component={Body}/>
-            <Route path="/config" component={Config}/>
             <Route path="/history" component={History}/>
             <Route path="/host/:id" component={HostPage}/>
           </Router>

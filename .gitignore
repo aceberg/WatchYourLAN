@@ -1,4 +1,6 @@
 # Ignore local data
 data/
 tmp/
+backend/internal/web/public/assets/
+backend/internal/web/public/index.html
 
